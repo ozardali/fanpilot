@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ServiceManagement
 import SMCKit
 
 enum FanMode: String, CaseIterable, Identifiable {
@@ -28,7 +29,7 @@ final class Monitor {
     var panelOpen = false {
         didSet {
             guard panelOpen != oldValue else { return }
-            if panelOpen { tick() }
+            if panelOpen { refreshHelperStatus(); tick() }
             reschedule()
         }
     }
@@ -47,13 +48,26 @@ final class Monitor {
     var fanMin: Double { fans.first?.min ?? 1200 }
     var fanMax: Double { fans.first?.max ?? 7200 }
 
-    var showsHelperHint: Bool { !helper.isInstalled }
+    var helperStatus: SMAppService.Status = .notRegistered
+
+    func enableFanControl() {
+        do { try helper.enable(); lastError = nil } catch { lastError = "\(error.localizedDescription)" }
+        refreshHelperStatus()
+    }
+
+    func refreshHelperStatus() {
+        let s = helper.status
+        guard s != helperStatus else { return }
+        helperStatus = s
+        if s == .enabled { applyNow() }
+    }
 
     init() {
         mode = FanMode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .auto
         fixedRPM = defaults.object(forKey: "fixedRPM") as? Double ?? 3000
         curveLow = defaults.object(forKey: "curveLow") as? Double ?? 55
         curveHigh = defaults.object(forKey: "curveHigh") as? Double ?? 85
+        helperStatus = helper.status
         refresh(publishPanel: true)
         reschedule()
         applyNow()
@@ -99,6 +113,8 @@ final class Monitor {
     }
 
     private func tick() {
+        // Notice the Login Items switch while the panel is open.
+        if panelOpen && helperStatus != .enabled { refreshHelperStatus() }
         refresh(publishPanel: panelOpen)
         if mode == .curve { applyCurve() }
     }

@@ -1,34 +1,54 @@
 import Foundation
+import Security
 import SMCKit
 
-func fail(_ msg: String) -> Never {
-    FileHandle.standardError.write(Data((msg + "\n").utf8))
-    exit(1)
-}
+// Launch daemon registered by the app through SMAppService. Runs as root and
+// only accepts XPC connections from FanPilot signed by the same team.
 
-let args = Array(CommandLine.arguments.dropFirst())
-let fanCount = Hardware.fanCount()
-
-func fanIndex(_ s: String) -> Int {
-    guard let i = Int(s), i >= 0, i < fanCount else { fail("invalid fan index: \(s)") }
-    return i
-}
-
-do {
-    switch args.first {
-    case "set":
-        guard args.count == 3, let rpm = Double(args[2]), rpm.isFinite else { fail("usage: set <fan> <rpm>") }
-        try Hardware.setFan(fanIndex(args[1]), rpm: rpm)
-    case "auto":
-        let targets = args.count > 1 ? [fanIndex(args[1])] : Array(0..<fanCount)
-        for i in targets { try Hardware.setAuto(i) }
-    case "status":
-        for f in Hardware.fans() {
-            print("fan\(f.id) rpm=\(Int(f.rpm)) target=\(Int(f.target)) min=\(Int(f.min)) max=\(Int(f.max)) mode=\(f.mode)")
-        }
-    default:
-        fail("usage: fanpilot-helper set <fan> <rpm> | auto [fan] | status")
+final class Service: NSObject, FanHelperProtocol {
+    func setFan(_ index: Int, rpm: Double, reply: @escaping @Sendable (String?) -> Void) {
+        guard index >= 0, index < Hardware.fanCount(), rpm.isFinite else { return reply("Invalid fan or speed") }
+        do { try Hardware.setFan(index, rpm: rpm); reply(nil) } catch { reply("\(error)") }
     }
-} catch {
-    fail("\(error)\(getuid() != 0 ? " (needs root)" : "")")
+
+    func setAuto(reply: @escaping @Sendable (String?) -> Void) {
+        do { try Service.restoreAuto(); reply(nil) } catch { reply("\(error)") }
+    }
+
+    static func restoreAuto() throws {
+        for i in 0..<Hardware.fanCount() { try Hardware.setAuto(i) }
+    }
 }
+
+final class Delegate: NSObject, NSXPCListenerDelegate {
+    func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
+        connection.exportedInterface = NSXPCInterface(with: FanHelperProtocol.self)
+        connection.exportedObject = Service()
+        // If the app quits or crashes, hand the fan back to macOS.
+        connection.invalidationHandler = { try? Service.restoreAuto() }
+        connection.resume()
+        return true
+    }
+}
+
+func ownTeamID() -> String? {
+    var code: SecCode?
+    var staticCode: SecStaticCode?
+    var info: CFDictionary?
+    guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
+          SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+          SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess
+    else { return nil }
+    return (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
+}
+
+let listener = NSXPCListener(machServiceName: fanHelperMachService)
+var requirement = #"identifier "io.github.fanpilot""#
+if let team = ownTeamID() {
+    requirement += #" and anchor apple generic and certificate leaf[subject.OU] = ""# + team + #"""#
+}
+listener.setConnectionCodeSigningRequirement(requirement)
+let delegate = Delegate()
+listener.delegate = delegate
+listener.resume()
+RunLoop.main.run()

@@ -55,16 +55,28 @@ struct PanelView: View {
                         .foregroundStyle(.secondary).font(.caption)
                 }
 
-                if monitor.showsHelperHint {
-                    Text("To control the fan, install the helper once:\nsudo ./scripts/install-helper.sh")
-                        .font(.caption).foregroundStyle(.orange).textSelection(.enabled)
-                } else if let err = monitor.lastError {
+                switch monitor.helperStatus {
+                case .enabled:
+                    EmptyView()
+                case .requiresApproval:
+                    Text("In System Settings > General > Login Items, scroll down to Background App Activity and turn on FanPilot.")
+                        .font(.caption).foregroundStyle(.orange)
+                    Button("Open Login Items") { monitor.enableFanControl() }
+                default:
+                    Text("Fan control needs a small helper that runs in the background.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Button("Enable Fan Control") { monitor.enableFanControl() }
+                }
+                if let err = monitor.lastError {
                     Text(err).font(.caption).foregroundStyle(.red)
                 }
             }
 
             Divider()
             HStack {
+                Button("Uninstall…") { Uninstaller.run(monitor: monitor) }
+                    .buttonStyle(.link)
+                    .font(.caption)
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
                     .keyboardShortcut("q")
