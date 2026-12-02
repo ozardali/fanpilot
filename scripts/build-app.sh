@@ -10,6 +10,7 @@ APP=build/FanPilot.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/FanPilot" "$APP/Contents/MacOS/FanPilot"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp "$BIN/fanpilot-helper" build/fanpilot-helper
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
@@ -19,6 +20,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <dict>
     <key>CFBundleName</key><string>FanPilot</string>
     <key>CFBundleIdentifier</key><string>io.github.fanpilot</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleExecutable</key><string>FanPilot</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
