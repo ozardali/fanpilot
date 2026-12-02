@@ -26,7 +26,7 @@ FanPilot was tested on a 13-inch M1 MacBook Pro. Other Apple Silicon Macs should
 ## Build and run
 
 ```sh
-git clone <this repository>
+git clone https://github.com/ozardali/fanpilot.git
 cd fanpilot
 ./scripts/build-app.sh
 open build/FanPilot.app
