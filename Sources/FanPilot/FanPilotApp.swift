@@ -52,14 +52,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverWillShow(_ notification: Notification) { monitor.panelOpen = true }
     func popoverDidClose(_ notification: Notification) { monitor.panelOpen = false }
 
+    // Opening the app again (Finder, Launchpad, Spotlight) shows the panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !popover.isShown { togglePopover() }
+        return false
+    }
+
     func applicationWillTerminate(_ notification: Notification) { monitor.shutdown() }
 }
 
 @main
-struct FanPilotApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-
-    var body: some Scene {
-        Settings { EmptyView() }
+enum FanPilotApp {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
     }
 }
