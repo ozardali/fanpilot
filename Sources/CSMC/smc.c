@@ -50,7 +50,15 @@ void smc_close(void) {
     if (conn) { IOServiceClose(conn); conn = 0; }
 }
 
+// Key info never changes, so caching it saves one kernel call per read.
+#define INFO_CACHE_SIZE 128
+static struct { uint32_t key; SMCKeyInfo info; } info_cache[INFO_CACHE_SIZE];
+static int info_cache_len = 0;
+
 static int key_info(uint32_t key, SMCKeyInfo *info) {
+    for (int i = 0; i < info_cache_len; i++) {
+        if (info_cache[i].key == key) { *info = info_cache[i].info; return 0; }
+    }
     SMCKeyData in = {0}, out = {0};
     in.key = key;
     in.data8 = SMC_CMD_READ_KEYINFO;
@@ -58,6 +66,11 @@ static int key_info(uint32_t key, SMCKeyInfo *info) {
     if (kr != KERN_SUCCESS) return (int)kr;
     if (out.result != 0) return 1000 + out.result;
     *info = out.keyInfo;
+    if (info_cache_len < INFO_CACHE_SIZE) {
+        info_cache[info_cache_len].key = key;
+        info_cache[info_cache_len].info = out.keyInfo;
+        info_cache_len++;
+    }
     return 0;
 }
 
