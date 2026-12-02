@@ -66,6 +66,8 @@ public enum Hardware {
         }
     }
 
+    // Tp?a / Te?a are the per-core averages. The b/x/z variants are short-term
+    // peaks that jump by up to 10 °C between reads.
     nonisolated(unsafe) private static var coreKeys: (p: [String], e: [String])?
 
     private static func discoverCoreKeys() -> (p: [String], e: [String]) {
@@ -73,7 +75,7 @@ public enum Hardware {
         var p: [String] = [], e: [String] = []
         for k in SMC.allKeys() {
             let c = Array(k)
-            guard c.count == 4, c[0] == "T", c[3] == "x", c[1] == "p" || c[1] == "e" else { continue }
+            guard c.count == 4, c[0] == "T", c[3] == "a", c[1] == "p" || c[1] == "e" else { continue }
             guard let v = SMC.double(k), v > 1, v < 130 else { continue }
             if c[1] == "p" { p.append(k) } else { e.append(k) }
         }

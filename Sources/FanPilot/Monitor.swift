@@ -38,6 +38,7 @@ final class Monitor {
 
     let helper = HelperClient()
     @ObservationIgnored private var smooth: Temperatures?
+    @ObservationIgnored private var lastSample: Date?
     private var hottest: Double? { smooth?.cpuHottest }
     @ObservationIgnored private var timer: Timer?
     private var lastSentRPM: Double?
@@ -76,8 +77,13 @@ final class Monitor {
     }
 
     private func refresh(publishPanel: Bool) {
-        let newTemps = Hardware.temperatures().rounded()
-        smooth = newTemps
+        // ~6 s smoothing, independent of the polling interval.
+        let now = Date()
+        let dt = lastSample.map { now.timeIntervalSince($0) } ?? 0
+        lastSample = now
+        let raw = Hardware.temperatures()
+        smooth = smooth.map { $0.smoothed(toward: raw, alpha: 1 - exp(-dt / 6)) } ?? raw
+        let newTemps = smooth!.rounded()
         let newFans = Hardware.fans()
 
         let t = newTemps.cpuAverage.map { "\(Int($0.rounded()))°" } ?? "--°"
