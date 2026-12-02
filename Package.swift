@@ -7,6 +7,7 @@ let package = Package(
     targets: [
         .target(name: "CSMC", linkerSettings: [.linkedFramework("IOKit")]),
         .target(name: "SMCKit", dependencies: ["CSMC"]),
+        .executableTarget(name: "fanpilot-helper", dependencies: ["SMCKit"]),
         .executableTarget(name: "smcprobe", dependencies: ["SMCKit"]),
     ]
 )
