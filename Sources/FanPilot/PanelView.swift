@@ -16,7 +16,15 @@ struct PanelView: View {
 
             ForEach(monitor.fans) { fan in
                 section(monitor.fans.count > 1 ? "Fan \(fan.id + 1)" : "Fan") {
-                    row("Speed", fan.rpm < 1 ? "Stopped" : "\(Int(fan.rpm)) RPM")
+                    if fan.rpm < 1 {
+                        HStack {
+                            Text("Speed").foregroundStyle(.secondary)
+                            Spacer()
+                            Text("Idle") + Text(" · 0 RPM").foregroundStyle(.tertiary)
+                        }
+                    } else {
+                        row("Speed", "\(Int(fan.rpm)) RPM")
+                    }
                     ProgressView(value: min(fan.rpm / max(fan.max, 1), 1))
                     row("Range", "\(Int(fan.min))–\(Int(fan.max)) RPM")
                     row("Control", fan.isManual ? "FanPilot (target \(Int(fan.target)))" : "macOS")
@@ -47,7 +55,7 @@ struct PanelView: View {
                         .foregroundStyle(.secondary).font(.caption)
                 }
 
-                if !monitor.helper.isInstalled {
+                if monitor.showsHelperHint {
                     Text("To control the fan, install the helper once:\nsudo ./scripts/install-helper.sh")
                         .font(.caption).foregroundStyle(.orange).textSelection(.enabled)
                 } else if let err = monitor.lastError {

@@ -47,6 +47,8 @@ final class Monitor {
     var fanMin: Double { fans.first?.min ?? 1200 }
     var fanMax: Double { fans.first?.max ?? 7200 }
 
+    var showsHelperHint: Bool { !helper.isInstalled }
+
     init() {
         mode = FanMode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .auto
         fixedRPM = defaults.object(forKey: "fixedRPM") as? Double ?? 3000

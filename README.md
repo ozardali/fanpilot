@@ -1,4 +1,23 @@
-# FanPilot
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="FanPilot icon">
+</p>
+
+<h1 align="center">FanPilot</h1>
+
+<p align="center">
+  A free, open source menu bar app to monitor CPU temperature and control the fan on Apple Silicon Macs.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-black" alt="Apple Silicon">
+  <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <img src="docs/modes.gif" width="300" alt="FanPilot panel switching between Auto, Fixed RPM and By temperature modes">
+</p>
 
 FanPilot is a small menu bar app for Apple Silicon MacBooks. It shows your CPU temperature and fan speed, and it lets you control the fan.
 
@@ -14,6 +33,12 @@ FanPilot is a small menu bar app for Apple Silicon MacBooks. It shows your CPU t
   - **By temperature:** you choose a start temperature and a full speed temperature. Below the start temperature, macOS controls the fan. Above it, the fan speed goes up step by step until it reaches the maximum speed at the full speed temperature.
 - When you quit the app, the fan always goes back to macOS control.
 - Light on resources: about 16 MB of memory and well under 1% CPU.
+
+## Screenshots
+
+| Auto | Fixed RPM | By temperature |
+|---|---|---|
+| <img src="docs/panel-auto.png" width="240" alt="Auto mode"> | <img src="docs/panel-fixed.png" width="240" alt="Fixed RPM mode"> | <img src="docs/panel-curve.png" width="240" alt="By temperature mode"> |
 
 ## Requirements
 
