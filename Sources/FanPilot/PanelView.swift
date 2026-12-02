@@ -35,14 +35,14 @@ struct PanelView: View {
                     Text("macOS controls the fan.").foregroundStyle(.secondary).font(.caption)
                 case .fixed:
                     row("Target", "\(Int(monitor.fixedRPM)) RPM")
-                    Slider(value: $monitor.fixedRPM, in: monitor.fanMin...monitor.fanMax, step: 100) { editing in
+                    Slider(value: rounded($monitor.fixedRPM, to: 100), in: monitor.fanMin...monitor.fanMax) { editing in
                         if !editing { monitor.applyNow() }
                     }
                 case .curve:
                     row("Start", "\(Int(monitor.curveLow))°C → \(Int(monitor.fanMin)) RPM")
-                    Slider(value: $monitor.curveLow, in: 40...80, step: 1)
+                    Slider(value: rounded($monitor.curveLow, to: 1), in: 40...80)
                     row("Full speed", "\(Int(monitor.curveHigh))°C → \(Int(monitor.fanMax)) RPM")
-                    Slider(value: $monitor.curveHigh, in: max(monitor.curveLow + 5, 50)...100, step: 1)
+                    Slider(value: rounded($monitor.curveHigh, to: 1), in: max(monitor.curveLow + 5, 50)...100)
                     Text("Below the start temperature, macOS controls the fan.")
                         .foregroundStyle(.secondary).font(.caption)
                 }
@@ -80,6 +80,14 @@ struct PanelView: View {
             Spacer()
             Text(value).monospacedDigit()
         }
+    }
+
+    // Slider(step:) draws a tick mark for every step on macOS, so round here instead.
+    private func rounded(_ value: Binding<Double>, to step: Double) -> Binding<Double> {
+        Binding(
+            get: { value.wrappedValue },
+            set: { value.wrappedValue = ($0 / step).rounded() * step }
+        )
     }
 
     private func temp(_ v: Double?) -> String {
